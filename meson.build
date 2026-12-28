@@ -54,6 +54,7 @@ else
 endif
 
 subdir('src')
+subdir('test')
 subdir('doc')
 
 pkgconfig.generate(libgivwidget,
