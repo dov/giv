@@ -119,22 +119,24 @@ GivImage *giv_image_new_from_file(const char *filename,
 
         gboolean is_mono = TRUE;
 
-        // Check if the file is monochrome.
+        // Only opaque gray pixels can be represented by a single channel.
         int row_idx,col_idx;
         int width = gdk_pixbuf_get_width(pixbuf);
         int height = gdk_pixbuf_get_height(pixbuf);
         guint8 *buf = gdk_pixbuf_get_pixels(pixbuf);
         int row_stride = gdk_pixbuf_get_rowstride(pixbuf);
+        int n_channels = gdk_pixbuf_get_n_channels(pixbuf);
 
-        for (row_idx=0; row_idx<height; row_idx++) {
+        for (row_idx=0; is_mono && row_idx<height; row_idx++) {
             guint8 *p = buf + row_idx * row_stride;
             for (col_idx=0; col_idx<width; col_idx++) {
                 if (p[0] != p[1]
-                    || p[0] != p[2]) {
+                    || p[0] != p[2]
+                    || (n_channels == 4 && p[3] != 255)) {
                     is_mono = FALSE;
                     break;
                 }
-                p+= 3;
+                p += n_channels;
             }
         }
 
@@ -156,14 +158,11 @@ GivImage *giv_image_new_from_file(const char *filename,
             guchar *src_buf = gdk_pixbuf_get_pixels(pixbuf);
             guchar *dst_buf = img->buf.buf;
             int row_idx, col_idx;
-            int ncolors = 3;
-            if (gdk_pixbuf_get_has_alpha(pixbuf))
-                ncolors = 4;
             for (row_idx=0; row_idx<height; row_idx++) {
                 guchar *dst_row = dst_buf + row_idx*width;
                 guchar *src_row = src_buf + row_idx*row_stride;
                 for (col_idx=0; col_idx<width; col_idx++) 
-                    dst_row[col_idx] = src_row[col_idx*ncolors];
+                    dst_row[col_idx] = src_row[col_idx*n_channels];
             }
         }
         else {
